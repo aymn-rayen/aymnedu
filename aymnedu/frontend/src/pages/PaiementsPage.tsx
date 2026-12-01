@@ -771,7 +771,7 @@ export default function PaiementsPage() {
                   type="number"
                   step="50"
                   className="input font-bold text-lg text-emerald-700"
-                  placeholder="ex: 45000"
+                  placeholder="0"
                   value={especesReelInput}
                   onChange={e => setEspecesReelInput(e.target.value)}
                 />
@@ -793,7 +793,7 @@ export default function PaiementsPage() {
                 <textarea
                   className="input text-xs"
                   rows={2}
-                  placeholder="ex: Remis sous enveloppe scellée au directeur..."
+                  placeholder="Observations éventuelles sur la clôture..."
                   value={notesCaisseInput}
                   onChange={e => setNotesCaisseInput(e.target.value)}
                 />
@@ -1085,7 +1085,7 @@ export default function PaiementsPage() {
                   min="0"
                   step="50"
                   className="input font-mono font-bold"
-                  placeholder="ex: 2500"
+                  placeholder="0"
                   value={newMontant}
                   onChange={e => setNewMontant(e.target.value)}
                 />

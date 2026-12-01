@@ -18,6 +18,7 @@ import {
   Plus,
   Printer,
   Calendar,
+  Trash2,
 } from 'lucide-react'
 import type { Presence } from '@/types'
 
@@ -72,6 +73,7 @@ export default function PresencesPage() {
   const [extraDatesMap, setExtraDatesMap] = useState<Record<string, string[]>>({})
   const [newSeanceDate, setNewSeanceDate] = useState(() => new Date().toISOString().split('T')[0])
   const [showAddSeance, setShowAddSeance] = useState(false)
+  const [seanceToDelete, setSeanceToDelete] = useState<string | null>(null)
 
   const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null)
 
@@ -209,6 +211,60 @@ export default function PresencesPage() {
       })
       return next
     })
+  }
+
+  const cleanupLocalDate = (dateStr: string) => {
+    setExtraDatesMap(prev => {
+      const current = prev[extraKey] ?? []
+      if (!current.includes(dateStr)) return prev
+      return { ...prev, [extraKey]: current.filter(d => d !== dateStr) }
+    })
+    setGridEdits(prev => {
+      const next: Record<string, StatutPresence> = {}
+      Object.entries(prev).forEach(([k, v]) => {
+        if (!k.endsWith(`_${dateStr}`)) next[k] = v
+      })
+      return next
+    })
+  }
+
+  const deleteSeanceMutation = useMutation({
+    mutationFn: (dateStr: string) => presencesApi.deleteSeance(selectedGroupe!, dateStr),
+    onSuccess: (_, dateStr) => {
+      cleanupLocalDate(dateStr)
+      qc.invalidateQueries({ queryKey: ['presences-grille'] })
+      qc.invalidateQueries({ queryKey: ['presences'] })
+      const h = formatDateHeader(dateStr)
+      setSeanceToDelete(null)
+      setFeedback({
+        type: 'success',
+        message: `Séance du ${h.day}/${h.month} supprimée.`,
+      })
+      setTimeout(() => setFeedback(null), 4000)
+    },
+    onError: (err: any) => {
+      setSeanceToDelete(null)
+      setFeedback({
+        type: 'error',
+        message: err?.response?.data?.detail || "Erreur lors de la suppression de la séance.",
+      })
+    },
+  })
+
+  const handleConfirmDeleteSeance = () => {
+    if (!seanceToDelete || !selectedGroupe) return
+    if (grille?.dates.includes(seanceToDelete)) {
+      deleteSeanceMutation.mutate(seanceToDelete)
+    } else {
+      cleanupLocalDate(seanceToDelete)
+      const h = formatDateHeader(seanceToDelete)
+      setSeanceToDelete(null)
+      setFeedback({
+        type: 'success',
+        message: `Séance du ${h.day}/${h.month} supprimée.`,
+      })
+      setTimeout(() => setFeedback(null), 4000)
+    }
   }
 
   const selectedGroupeObj = groupes?.find(g => g.id === selectedGroupe)
@@ -517,12 +573,20 @@ export default function PresencesPage() {
                       const h = formatDateHeader(dStr)
                       return (
                         <th key={dStr} className="py-2 px-2 text-center min-w-[68px] border-r border-[#E2E8F0]">
-                          <div className="text-[11px] uppercase tracking-wider text-slate-500 font-medium">
-                            {h.weekday}
-                          </div>
-                          <div className="text-xs font-bold text-[#1E293B]">
-                            {h.day}/{h.month}
-                          </div>
+                          <button
+                            type="button"
+                            onClick={() => setSeanceToDelete(dStr)}
+                            className="group w-full rounded-md py-0.5 hover:bg-red-50 transition-colors cursor-pointer"
+                            title="Cliquer pour supprimer cette séance"
+                          >
+                            <div className="text-[11px] uppercase tracking-wider text-slate-500 group-hover:text-red-500 font-medium flex items-center justify-center gap-0.5">
+                              {h.weekday}
+                              <Trash2 className="w-2.5 h-2.5 opacity-0 group-hover:opacity-100 transition-opacity print:hidden" />
+                            </div>
+                            <div className="text-xs font-bold text-[#1E293B] group-hover:text-red-600">
+                              {h.day}/{h.month}
+                            </div>
+                          </button>
                           <button
                             type="button"
                             onClick={() => handleMarkColumnPresent(dStr)}
@@ -720,6 +784,45 @@ export default function PresencesPage() {
           <p className="text-slate-500 text-sm">
             Sélectionnez un groupe pour afficher {mode === 'mensuel' ? 'le tableau mensuel' : "la feuille d'appel"}.
           </p>
+        </div>
+      )}
+
+      {/* Modal confirmation suppression séance */}
+      {seanceToDelete && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 print:hidden">
+          <div className="bg-white rounded-2xl border border-[#E2E8F0] shadow-xl max-w-sm w-full p-6 space-y-4 animate-fadeIn">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-red-500/10 text-red-600 flex items-center justify-center shrink-0">
+                <Trash2 className="w-5 h-5" />
+              </div>
+              <div className="space-y-1">
+                <h3 className="font-heading font-semibold text-[#1E293B]">
+                  Supprimer la séance du {formatDateHeader(seanceToDelete).day}/{formatDateHeader(seanceToDelete).month} ?
+                </h3>
+                <p className="text-xs text-slate-500 leading-relaxed">
+                  Les pointages de présence enregistrés pour cette date seront supprimés de la grille mensuelle.
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-2 pt-2">
+              <button
+                type="button"
+                onClick={() => setSeanceToDelete(null)}
+                disabled={deleteSeanceMutation.isPending}
+                className="btn-secondary py-1.5 px-3 text-xs"
+              >
+                Annuler
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmDeleteSeance}
+                disabled={deleteSeanceMutation.isPending}
+                className="px-3 py-1.5 rounded-lg bg-red-600 hover:bg-red-700 text-white text-xs font-medium transition-colors disabled:opacity-50"
+              >
+                {deleteSeanceMutation.isPending ? 'Suppression…' : 'Supprimer la séance'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </div>

@@ -7,14 +7,18 @@ import { elevesApi, groupesApi } from '@/api'
 import type { Eleve, InscriptionCompleteResponse } from '@/types'
 import {
   UserPlus, Search, Users, Pencil, Trash2, X, ChevronLeft, ChevronRight,
-  CheckCircle2, CreditCard, BookOpen, Receipt, Banknote, ShieldCheck
+  CheckCircle2, CreditCard, BookOpen, Receipt, Banknote, ShieldCheck,
+  ArrowRight, ArrowLeft, GraduationCap, Sparkles
 } from 'lucide-react'
+import { CYCLES, NIVEAUX_PAR_CYCLE, FILIERES_SECONDAIRE } from '@/constants/education'
 
 const schema = z.object({
   prenom: z.string().min(2, 'Le prénom est requis (min 2 caractères)'),
   nom: z.string().min(2, 'Le nom est requis (min 2 caractères)'),
-  telephone_responsable: z.string().min(9, 'Numéro de téléphone requis (ex: 0550 12 34 56)'),
-  niveau: z.string().min(2, 'Veuillez sélectionner un niveau scolaire'),
+  telephone_responsable: z.string().min(9, 'Numéro de téléphone requis (min. 9 chiffres)'),
+  cycle: z.string().min(1, 'Veuillez choisir un cycle'),
+  niveau: z.string().min(1, 'Veuillez sélectionner un niveau scolaire'),
+  filiere: z.string().optional().nullable(),
 })
 type EleveFormData = z.infer<typeof schema>
 
@@ -28,6 +32,7 @@ export default function ElevesPage() {
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
   const [showForm, setShowForm] = useState(false)
+  const [formStep, setFormStep] = useState<1 | 2 | 3>(1)
   const [editingEleve, setEditingEleve] = useState<Eleve | null>(null)
 
   // ── Tout-en-Un : État des groupes & Encaissement ────────────────────────────
@@ -56,14 +61,27 @@ export default function ElevesPage() {
     handleSubmit,
     reset,
     watch,
+    setValue,
+    trigger,
     formState: { errors, isSubmitting },
-  } = useForm<EleveFormData>({ resolver: zodResolver(schema) })
+  } = useForm<EleveFormData>({
+    resolver: zodResolver(schema),
+    defaultValues: {
+      cycle: 'secondaire',
+      niveau: '3AS (BAC)',
+      filiere: 'Sciences Expérimentales',
+    },
+  })
 
+  const currentCycle = watch('cycle')
   const currentNiveau = watch('niveau')
+  const currentFiliere = watch('filiere')
+  const currentPrenom = watch('prenom')
+  const currentNom = watch('nom')
 
   // Groupes filtrés par pertinence de niveau
-  const availableGroupes = (groupes || []).filter(g => !currentNiveau || g.niveau === currentNiveau || g.niveau === 'Langues')
-  const otherGroupes = (groupes || []).filter(g => currentNiveau && g.niveau !== currentNiveau && g.niveau !== 'Langues')
+  const availableGroupes = (groupes || []).filter(g => !currentNiveau || g.niveau === currentNiveau || g.cycle === currentCycle)
+  const otherGroupes = (groupes || []).filter(g => currentNiveau && g.niveau !== currentNiveau && g.cycle !== currentCycle)
 
   // Calcul dynamique du total des tarifs
   const totalTarif = selectedGroupeIds.reduce((sum, gid) => {
@@ -91,7 +109,9 @@ export default function ElevesPage() {
         prenom: formData.prenom,
         nom: formData.nom,
         telephone_responsable: formData.telephone_responsable,
+        cycle: formData.cycle,
         niveau: formData.niveau,
+        filiere: formData.filiere,
         groupe_ids: selectedGroupeIds,
         encaisser_maintenant: encaisserMaintenant,
         montant_verse: verse,
@@ -107,6 +127,7 @@ export default function ElevesPage() {
       setSelectedGroupeIds([])
       setEncaisserMaintenant(false)
       setMontantVerseCustom('')
+      setFormStep(1)
       setShowForm(false)
       window.scrollTo({ top: 0, behavior: 'smooth' })
     },
@@ -137,7 +158,9 @@ export default function ElevesPage() {
       prenom: eleve.prenom,
       nom: eleve.nom,
       telephone_responsable: eleve.telephone_responsable || '',
+      cycle: eleve.cycle || 'secondaire',
       niveau: eleve.niveau,
+      filiere: eleve.filiere || null,
       statut: eleve.statut as any,
     })
   }
@@ -226,21 +249,45 @@ export default function ElevesPage() {
         </div>
       )}
 
-      {/* Formulaire Inscription Tout-en-Un */}
+      {/* Formulaire Inscription Tout-en-Un (Wizard 3 étapes) */}
       {showForm && (
         <div className="card border-blue-200 bg-white shadow-lg animate-fadeIn p-6">
           <div className="flex items-center justify-between border-b border-[#E2E8F0] pb-3 mb-5">
             <div>
               <h2 className="font-heading font-bold text-lg text-[#1E293B]">
-                Inscription Complète d'un Élève (Tout-en-Un)
+                Inscription Complète d'un Élève
               </h2>
               <p className="text-xs text-[#64748B]">
-                Crée la fiche élève, affecte les groupes avec leurs tarifs officiels et enregistre le règlement en 1 seul clic.
+                Crée la fiche élève, affecte les groupes et enregistre le règlement en 3 étapes.
               </p>
             </div>
-            <button onClick={() => setShowForm(false)} className="text-[#64748B] hover:text-[#1E293B]">
+            <button onClick={() => { setShowForm(false); setFormStep(1) }} className="text-[#64748B] hover:text-[#1E293B]">
               <X className="w-5 h-5" />
             </button>
+          </div>
+
+          {/* Stepper Indicator */}
+          <div className="flex items-center gap-0 mb-6">
+            {[
+              { step: 1 as const, icon: <Users className="w-4 h-4" />, label: 'Identité & Niveau' },
+              { step: 2 as const, icon: <BookOpen className="w-4 h-4" />, label: 'Groupes' },
+              { step: 3 as const, icon: <CreditCard className="w-4 h-4" />, label: 'Règlement' },
+            ].map(({ step, icon, label }, i) => (
+              <div key={step} className="flex items-center flex-1">
+                <div className={`flex items-center gap-2 px-3 py-2 rounded-xl text-xs font-semibold transition-all ${
+                  formStep === step
+                    ? 'bg-[#2563EB] text-white shadow-md'
+                    : formStep > step
+                      ? 'bg-emerald-100 text-emerald-700'
+                      : 'bg-slate-100 text-[#64748B]'
+                }`}>
+                  {formStep > step ? <CheckCircle2 className="w-4 h-4" /> : icon}
+                  <span className="hidden sm:inline">{label}</span>
+                  <span className="sm:hidden">{step}</span>
+                </div>
+                {i < 2 && <div className={`flex-1 h-0.5 mx-2 rounded ${formStep > step ? 'bg-emerald-300' : 'bg-slate-200'}`} />}
+              </div>
+            ))}
           </div>
 
           {formError && (
@@ -251,237 +298,354 @@ export default function ElevesPage() {
           )}
 
           <form onSubmit={handleSubmit(d => inscriptionMutation.mutate(d))} className="space-y-6">
-            {/* Section 1 : Identité de l'élève */}
-            <div>
-              <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] mb-3 flex items-center gap-1.5">
-                <Users className="w-4 h-4" /> 1. Informations de l'Élève
-              </h3>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div>
-                  <label className="label">Prénom *</label>
-                  <input className="input" placeholder="ex: Amine" {...register('prenom')} />
-                  {errors.prenom && <p className="text-xs text-red-500 mt-1">{errors.prenom.message}</p>}
-                </div>
-                <div>
-                  <label className="label">Nom *</label>
-                  <input className="input" placeholder="ex: Haddad" {...register('nom')} />
-                  {errors.nom && <p className="text-xs text-red-500 mt-1">{errors.nom.message}</p>}
-                </div>
-                <div>
-                  <label className="label">Téléphone du responsable *</label>
-                  <input className="input" placeholder="0550 12 34 56" {...register('telephone_responsable')} />
-                  {errors.telephone_responsable && <p className="text-xs text-red-500 mt-1">{errors.telephone_responsable.message}</p>}
-                </div>
-                <div>
-                  <label className="label">Niveau scolaire *</label>
-                  <select className="input font-medium" {...register('niveau')}>
-                    <option value="">Sélectionner le niveau...</option>
-                    <optgroup label="Primaire">
-                      {['1AP','2AP','3AP','4AP','5AP'].map(n => <option key={n} value={n}>{n}</option>)}
-                    </optgroup>
-                    <optgroup label="Moyen (BEM)">
-                      {['1AM','2AM','3AM','4AM'].map(n => <option key={n} value={n}>{n}</option>)}
-                    </optgroup>
-                    <optgroup label="Lycée (BAC)">
-                      {['1AS','2AS','3AS'].map(n => <option key={n} value={n}>{n}</option>)}
-                    </optgroup>
-                    <optgroup label="Langues">
-                      <option value="Arabe">Arabe</option>
-                      <option value="Anglais">Anglais</option>
-                      <option value="Français">Français</option>
-                    </optgroup>
-                  </select>
-                  {errors.niveau && <p className="text-xs text-red-500 mt-1">{errors.niveau.message}</p>}
-                </div>
-              </div>
-            </div>
-
-            {/* Section 2 : Affectation aux Groupes */}
-            <div className="border-t border-[#E2E8F0] pt-5">
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] flex items-center gap-1.5">
-                  <BookOpen className="w-4 h-4" /> 2. Inscription aux Groupes de Soutien
+            {/* ── Étape 1 : Identité + Cycle / Niveau / Filière ── */}
+            {formStep === 1 && (
+              <div className="animate-fadeIn">
+                <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] mb-4 flex items-center gap-1.5">
+                  <GraduationCap className="w-4 h-4" /> Identité & Niveau Scolaire
                 </h3>
-                <span className="text-xs text-[#64748B]">
-                  {selectedGroupeIds.length} groupe{selectedGroupeIds.length > 1 ? 's' : ''} sélectionné{selectedGroupeIds.length > 1 ? 's' : ''}
-                </span>
-              </div>
 
-              {!groupes || groupes.length === 0 ? (
-                <div className="p-4 bg-slate-50 border border-[#E2E8F0] rounded-xl text-center text-xs text-[#64748B]">
-                  Aucun groupe n'est encore configuré dans l'école. Rendez-vous dans l'onglet "Groupes" pour créer vos premiers cours avec leurs tarifs.
+                {/* Identité */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-5">
+                  <div>
+                    <label className="label">Prénom *</label>
+                    <input className="input" placeholder="Prénom de l'élève" {...register('prenom')} />
+                    {errors.prenom && <p className="text-xs text-red-500 mt-1">{errors.prenom.message}</p>}
+                  </div>
+                  <div>
+                    <label className="label">Nom *</label>
+                    <input className="input" placeholder="Nom de famille" {...register('nom')} />
+                    {errors.nom && <p className="text-xs text-red-500 mt-1">{errors.nom.message}</p>}
+                  </div>
+                  <div>
+                    <label className="label">Téléphone du responsable *</label>
+                    <input className="input" placeholder="Numéro de contact" {...register('telephone_responsable')} />
+                    {errors.telephone_responsable && <p className="text-xs text-red-500 mt-1">{errors.telephone_responsable.message}</p>}
+                  </div>
                 </div>
-              ) : (
-                <div className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {availableGroupes.map(g => {
-                      const isSelected = selectedGroupeIds.includes(g.id)
-                      return (
-                        <div
-                          key={g.id}
-                          onClick={() => toggleGroupe(g.id)}
-                          className={`cursor-pointer border rounded-xl p-3 transition-all select-none ${
-                            isSelected
-                              ? 'border-[#2563EB] bg-blue-50/70 ring-1 ring-[#2563EB]'
-                              : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+
+                {/* Cycle Selector - Visual Cards */}
+                <div className="mb-4">
+                  <label className="label mb-2">Cycle scolaire *</label>
+                  <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2">
+                    {CYCLES.map(c => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          setValue('cycle', c.id)
+                          setValue('niveau', '')
+                          setValue('filiere', null)
+                        }}
+                        className={`p-3 rounded-xl border text-left transition-all ${
+                          currentCycle === c.id
+                            ? 'border-[#2563EB] bg-blue-50 ring-1 ring-[#2563EB]'
+                            : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+                        }`}
+                      >
+                        <p className="font-semibold text-sm text-[#1E293B]">{c.label}</p>
+                        <p className="text-[11px] text-[#64748B] mt-0.5">{c.description}</p>
+                      </button>
+                    ))}
+                  </div>
+                  {errors.cycle && <p className="text-xs text-red-500 mt-1">{errors.cycle.message}</p>}
+                </div>
+
+                {/* Niveau Selector - Dynamic based on Cycle */}
+                {currentCycle && (
+                  <div className="mb-4 animate-fadeIn">
+                    <label className="label mb-2">Niveau *</label>
+                    <div className="flex flex-wrap gap-2">
+                      {(NIVEAUX_PAR_CYCLE[currentCycle] || []).map(n => (
+                        <button
+                          key={n}
+                          type="button"
+                          onClick={() => {
+                            setValue('niveau', n)
+                            setValue('filiere', null)
+                          }}
+                          className={`px-4 py-2 rounded-lg border text-sm font-medium transition-all ${
+                            currentNiveau === n
+                              ? 'border-[#2563EB] bg-[#2563EB] text-white'
+                              : 'border-[#E2E8F0] bg-white text-[#1E293B] hover:border-slate-300'
                           }`}
                         >
-                          <div className="flex items-start justify-between">
-                            <div>
-                              <p className="font-semibold text-sm text-[#1E293B]">{g.nom}</p>
-                              <p className="text-xs text-[#64748B] mt-0.5">{g.matiere} · {g.niveau}</p>
-                            </div>
-                            <input
-                              type="checkbox"
-                              checked={isSelected}
-                              onChange={() => {}} // géré par le parent div
-                              className="rounded text-[#2563EB] focus:ring-blue-400 mt-1"
-                            />
-                          </div>
-                          <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
-                            <span className="text-[#64748B]">{g.nombre_eleves}/{g.capacite_max} places</span>
-                            <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                              {(g.tarif ?? 2500).toLocaleString('fr-DZ')} DA/m
-                            </span>
-                          </div>
-                        </div>
-                      )
-                    })}
+                          {n}
+                        </button>
+                      ))}
+                    </div>
+                    {errors.niveau && <p className="text-xs text-red-500 mt-1">{errors.niveau.message}</p>}
                   </div>
+                )}
 
-                  {/* Autres groupes si niveau différent */}
-                  {otherGroupes.length > 0 && currentNiveau && (
-                    <details className="mt-2">
-                      <summary className="text-xs text-[#64748B] cursor-pointer hover:text-[#1E293B] font-medium">
-                        Voir les groupes des autres niveaux ({otherGroupes.length})
-                      </summary>
-                      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
-                        {otherGroupes.map(g => {
-                          const isSelected = selectedGroupeIds.includes(g.id)
-                          return (
-                            <div
-                              key={g.id}
-                              onClick={() => toggleGroupe(g.id)}
-                              className={`cursor-pointer border rounded-xl p-3 transition-all select-none opacity-80 hover:opacity-100 ${
-                                isSelected
-                                  ? 'border-[#2563EB] bg-blue-50/70 ring-1 ring-[#2563EB]'
-                                  : 'border-[#E2E8F0] bg-slate-50'
-                              }`}
-                            >
-                              <div className="flex items-start justify-between">
-                                <div>
-                                  <p className="font-semibold text-xs text-[#1E293B]">{g.nom}</p>
-                                  <p className="text-[11px] text-[#64748B]">{g.matiere} · {g.niveau}</p>
-                                </div>
-                                <input
-                                  type="checkbox"
-                                  checked={isSelected}
-                                  onChange={() => {}}
-                                  className="rounded text-[#2563EB] mt-1"
-                                />
-                              </div>
-                              <div className="mt-2 flex justify-between text-[11px]">
-                                <span>{g.nombre_eleves}/{g.capacite_max}</span>
-                                <span className="font-bold text-emerald-600">{(g.tarif ?? 2500).toLocaleString('fr-DZ')} DA</span>
-                              </div>
-                            </div>
-                          )
-                        })}
-                      </div>
-                    </details>
-                  )}
+                {/* Filière Selector - Only for Secondaire 1AS/2AS/3AS */}
+                {currentCycle === 'secondaire' && currentNiveau && FILIERES_SECONDAIRE[currentNiveau] && (
+                  <div className="mb-4 animate-fadeIn">
+                    <label className="label mb-2">Filière *</label>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                      {FILIERES_SECONDAIRE[currentNiveau].map(f => (
+                        <button
+                          key={f}
+                          type="button"
+                          onClick={() => setValue('filiere', f)}
+                          className={`px-3 py-2 rounded-lg border text-xs font-medium transition-all text-left ${
+                            currentFiliere === f
+                              ? 'border-amber-500 bg-amber-50 text-amber-800 ring-1 ring-amber-400'
+                              : 'border-[#E2E8F0] bg-white text-[#1E293B] hover:border-slate-300'
+                          }`}
+                        >
+                          {f}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Récapitulatif de sélection */}
+                {currentCycle && currentNiveau && (
+                  <div className="mt-4 p-3 bg-blue-50/60 border border-blue-200 rounded-xl flex items-center gap-3 text-sm">
+                    <Sparkles className="w-5 h-5 text-[#2563EB] shrink-0" />
+                    <span className="text-[#1E293B]">
+                      <strong>{currentPrenom || '…'} {currentNom || '…'}</strong> —{' '}
+                      {CYCLES.find(c => c.id === currentCycle)?.label} · {currentNiveau}
+                      {currentFiliere && <> · <span className="text-amber-700 font-medium">{currentFiliere}</span></>}
+                    </span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Étape 2 : Affectation aux Groupes ── */}
+            {formStep === 2 && (
+              <div className="animate-fadeIn">
+                <div className="flex items-center justify-between mb-3">
+                  <h3 className="text-xs font-bold uppercase tracking-wider text-[#2563EB] flex items-center gap-1.5">
+                    <BookOpen className="w-4 h-4" /> Inscription aux Groupes
+                  </h3>
+                  <span className="text-xs text-[#64748B]">
+                    {selectedGroupeIds.length} groupe{selectedGroupeIds.length > 1 ? 's' : ''} sélectionné{selectedGroupeIds.length > 1 ? 's' : ''}
+                  </span>
                 </div>
-              )}
-            </div>
 
-            {/* Section 3 : Encaissement au Guichet (Optionnel mais recommandé) */}
-            <div className="border-t border-[#E2E8F0] pt-5">
-              <div className="bg-slate-50 border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                  <div>
-                    <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E293B] flex items-center gap-1.5">
-                      <CreditCard className="w-4 h-4 text-emerald-600" /> 3. Règlement Financier
-                    </h3>
-                    <p className="text-xs text-[#64748B] mt-0.5">
-                      Total mensuel calculé pour les cours choisis :{' '}
-                      <span className="font-bold text-sm text-[#1E293B] ml-1">
-                        {totalTarif.toLocaleString('fr-DZ')} DA
-                      </span>
+                {!groupes || groupes.length === 0 ? (
+                  <div className="p-4 bg-slate-50 border border-[#E2E8F0] rounded-xl text-center text-xs text-[#64748B]">
+                    Aucun groupe n'est encore configuré. Rendez-vous dans l'onglet "Groupes" pour créer vos premiers cours.
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {availableGroupes.map(g => {
+                        const isSelected = selectedGroupeIds.includes(g.id)
+                        return (
+                          <div
+                            key={g.id}
+                            onClick={() => toggleGroupe(g.id)}
+                            className={`cursor-pointer border rounded-xl p-3 transition-all select-none ${
+                              isSelected
+                                ? 'border-[#2563EB] bg-blue-50/70 ring-1 ring-[#2563EB]'
+                                : 'border-[#E2E8F0] bg-white hover:border-slate-300'
+                            }`}
+                          >
+                            <div className="flex items-start justify-between">
+                              <div>
+                                <p className="font-semibold text-sm text-[#1E293B]">{g.nom}</p>
+                                <p className="text-xs text-[#64748B] mt-0.5">{g.matiere} · {g.niveau}</p>
+                              </div>
+                              <input
+                                type="checkbox"
+                                checked={isSelected}
+                                onChange={() => {}}
+                                className="rounded text-[#2563EB] focus:ring-blue-400 mt-1"
+                              />
+                            </div>
+                            <div className="mt-2.5 pt-2 border-t border-slate-100 flex items-center justify-between text-xs">
+                              <span className="text-[#64748B]">{g.nombre_eleves}/{g.capacite_max} places</span>
+                              <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
+                                {(g.tarif ?? 2500).toLocaleString('fr-DZ')} DA/m
+                              </span>
+                            </div>
+                          </div>
+                        )
+                      })}
+                    </div>
+
+                    {otherGroupes.length > 0 && currentNiveau && (
+                      <details className="mt-2">
+                        <summary className="text-xs text-[#64748B] cursor-pointer hover:text-[#1E293B] font-medium">
+                          Voir les groupes des autres niveaux ({otherGroupes.length})
+                        </summary>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 mt-3">
+                          {otherGroupes.map(g => {
+                            const isSelected = selectedGroupeIds.includes(g.id)
+                            return (
+                              <div
+                                key={g.id}
+                                onClick={() => toggleGroupe(g.id)}
+                                className={`cursor-pointer border rounded-xl p-3 transition-all select-none opacity-80 hover:opacity-100 ${
+                                  isSelected
+                                    ? 'border-[#2563EB] bg-blue-50/70 ring-1 ring-[#2563EB]'
+                                    : 'border-[#E2E8F0] bg-slate-50'
+                                }`}
+                              >
+                                <div className="flex items-start justify-between">
+                                  <div>
+                                    <p className="font-semibold text-xs text-[#1E293B]">{g.nom}</p>
+                                    <p className="text-[11px] text-[#64748B]">{g.matiere} · {g.niveau}</p>
+                                  </div>
+                                  <input
+                                    type="checkbox"
+                                    checked={isSelected}
+                                    onChange={() => {}}
+                                    className="rounded text-[#2563EB] mt-1"
+                                  />
+                                </div>
+                                <div className="mt-2 flex justify-between text-[11px]">
+                                  <span>{g.nombre_eleves}/{g.capacite_max}</span>
+                                  <span className="font-bold text-emerald-600">{(g.tarif ?? 2500).toLocaleString('fr-DZ')} DA</span>
+                                </div>
+                              </div>
+                            )
+                          })}
+                        </div>
+                      </details>
+                    )}
+                  </div>
+                )}
+              </div>
+            )}
+
+            {/* ── Étape 3 : Règlement Financier ── */}
+            {formStep === 3 && (
+              <div className="animate-fadeIn">
+                <div className="bg-slate-50 border border-[#E2E8F0] rounded-2xl p-4 sm:p-5">
+                  {/* Récapitulatif avant paiement */}
+                  <div className="mb-4 p-3 bg-white border border-[#E2E8F0] rounded-xl">
+                    <p className="text-xs font-semibold text-[#1E293B] mb-1">Récapitulatif</p>
+                    <p className="text-xs text-[#64748B]">
+                      <strong>{currentPrenom} {currentNom}</strong> — {currentNiveau}
+                      {currentFiliere && <> · {currentFiliere}</>}
+                    </p>
+                    <p className="text-xs text-[#64748B] mt-1">
+                      {selectedGroupeIds.length} groupe{selectedGroupeIds.length > 1 ? 's' : ''} sélectionné{selectedGroupeIds.length > 1 ? 's' : ''}
                     </p>
                   </div>
 
-                  <label className="flex items-center gap-2.5 cursor-pointer select-none bg-white px-3.5 py-2 rounded-xl border border-[#E2E8F0] hover:border-emerald-400 transition-colors shadow-2xs">
-                    <input
-                      type="checkbox"
-                      checked={encaisserMaintenant}
-                      onChange={e => setEncaisserMaintenant(e.target.checked)}
-                      className="rounded text-emerald-600 focus:ring-emerald-400 w-4 h-4"
-                    />
-                    <span className="text-xs font-bold text-emerald-800 flex items-center gap-1">
-                      <Banknote className="w-3.5 h-3.5" /> Encaisser le 1er mois maintenant
-                    </span>
-                  </label>
-                </div>
-
-                {encaisserMaintenant && (
-                  <div className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fadeIn">
+                  <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                     <div>
-                      <label className="label">Montant perçu (DA)</label>
+                      <h3 className="text-xs font-bold uppercase tracking-wider text-[#1E293B] flex items-center gap-1.5">
+                        <CreditCard className="w-4 h-4 text-emerald-600" /> Règlement Financier
+                      </h3>
+                      <p className="text-xs text-[#64748B] mt-0.5">
+                        Total mensuel calculé :{' '}
+                        <span className="font-bold text-sm text-[#1E293B] ml-1">
+                          {totalTarif.toLocaleString('fr-DZ')} DA
+                        </span>
+                      </p>
+                    </div>
+
+                    <label className="flex items-center gap-2.5 cursor-pointer select-none bg-white px-3.5 py-2 rounded-xl border border-[#E2E8F0] hover:border-emerald-400 transition-colors shadow-2xs">
                       <input
-                        type="number"
-                        step="100"
-                        className="input font-bold text-emerald-700 text-base"
-                        placeholder={totalTarif.toString()}
-                        value={montantVerseCustom}
-                        onChange={e => setMontantVerseCustom(e.target.value)}
+                        type="checkbox"
+                        checked={encaisserMaintenant}
+                        onChange={e => setEncaisserMaintenant(e.target.checked)}
+                        className="rounded text-emerald-600 focus:ring-emerald-400 w-4 h-4"
                       />
-                      <p className="text-[11px] text-[#64748B] mt-1">
-                        Laissez vide pour encaisser la totalité ({totalTarif.toLocaleString('fr-DZ')} DA) ou saisissez un acompte partiel.
-                      </p>
-                    </div>
-
-                    <div>
-                      <label className="label">Mode de règlement</label>
-                      <select
-                        className="input"
-                        value={modeReglement}
-                        onChange={e => setModeReglement(e.target.value as any)}
-                      >
-                        <option value="especes">💵 Espèces (Comptoir)</option>
-                        <option value="baridimob">📱 BaridiMob / Virement</option>
-                      </select>
-                      <p className="text-[11px] text-[#64748B] mt-1">
-                        Un numéro de reçu unique sera émis pour la caisse de la journée.
-                      </p>
-                    </div>
+                      <span className="text-xs font-bold text-emerald-800 flex items-center gap-1">
+                        <Banknote className="w-3.5 h-3.5" /> Encaisser le 1er mois maintenant
+                      </span>
+                    </label>
                   </div>
+
+                  {encaisserMaintenant && (
+                    <div className="mt-4 pt-4 border-t border-slate-200 grid grid-cols-1 sm:grid-cols-2 gap-4 animate-fadeIn">
+                      <div>
+                        <label className="label">Montant perçu (DA)</label>
+                        <input
+                          type="number"
+                          step="100"
+                          className="input font-bold text-emerald-700 text-base"
+                          placeholder={totalTarif.toString()}
+                          value={montantVerseCustom}
+                          onChange={e => setMontantVerseCustom(e.target.value)}
+                        />
+                        <p className="text-[11px] text-[#64748B] mt-1">
+                          Laissez vide pour encaisser la totalité ({totalTarif.toLocaleString('fr-DZ')} DA) ou saisissez un acompte partiel.
+                        </p>
+                      </div>
+
+                      <div>
+                        <label className="label">Mode de règlement</label>
+                        <select
+                          className="input"
+                          value={modeReglement}
+                          onChange={e => setModeReglement(e.target.value as any)}
+                        >
+                          <option value="especes">💵 Espèces (Comptoir)</option>
+                          <option value="baridimob">📱 BaridiMob / Virement</option>
+                        </select>
+                        <p className="text-[11px] text-[#64748B] mt-1">
+                          Un numéro de reçu unique sera émis pour la caisse de la journée.
+                        </p>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {/* ── Navigation entre étapes ── */}
+            <div className="flex gap-3 justify-between items-center pt-2 border-t border-[#E2E8F0]">
+              <div>
+                {formStep > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => setFormStep((formStep - 1) as 1 | 2 | 3)}
+                    className="btn-secondary flex items-center gap-1.5"
+                  >
+                    <ArrowLeft className="w-4 h-4" /> Retour
+                  </button>
                 )}
               </div>
-            </div>
-
-            {/* Boutons d'action */}
-            <div className="flex gap-3 justify-end items-center pt-2">
-              <button
-                type="button"
-                onClick={() => setShowForm(false)}
-                className="btn-secondary"
-              >
-                Annuler
-              </button>
-              <button
-                type="submit"
-                disabled={isSubmitting || inscriptionMutation.isPending}
-                className="btn-primary py-2.5 px-6 flex items-center gap-2"
-              >
-                {inscriptionMutation.isPending ? (
-                  'Enregistrement en cours…'
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => { setShowForm(false); setFormStep(1) }}
+                  className="btn-secondary"
+                >
+                  Annuler
+                </button>
+                {formStep < 3 ? (
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      if (formStep === 1) {
+                        const fields: Array<keyof EleveFormData> = ['prenom', 'nom', 'telephone_responsable', 'cycle', 'niveau']
+                        const valid = await trigger(fields)
+                        if (!valid) return
+                      }
+                      setFormStep((formStep + 1) as 1 | 2 | 3)
+                    }}
+                    className="btn-primary py-2.5 px-6 flex items-center gap-2"
+                  >
+                    Suivant <ArrowRight className="w-4 h-4" />
+                  </button>
                 ) : (
-                  <>
-                    <CheckCircle2 className="w-4 h-4" />
-                    Valider l'inscription {encaisserMaintenant && `& Encaisser`}
-                  </>
+                  <button
+                    type="submit"
+                    disabled={isSubmitting || inscriptionMutation.isPending}
+                    className="btn-primary py-2.5 px-6 flex items-center gap-2"
+                  >
+                    {inscriptionMutation.isPending ? (
+                      'Enregistrement en cours…'
+                    ) : (
+                      <>
+                        <CheckCircle2 className="w-4 h-4" />
+                        Valider l'inscription {encaisserMaintenant && `& Encaisser`}
+                      </>
+                    )}
+                  </button>
                 )}
-              </button>
+              </div>
             </div>
           </form>
         </div>
@@ -593,7 +757,14 @@ export default function ElevesPage() {
             ) : data?.items?.map(eleve => (
               <tr key={eleve.id} className="table-row">
                 <td className="table-cell font-semibold text-[#1E293B]">{eleve.prenom} {eleve.nom}</td>
-                <td className="table-cell">{eleve.niveau}</td>
+                <td className="table-cell">
+                  <span className="font-medium text-[#1E293B]">{eleve.niveau}</span>
+                  {eleve.filiere && (
+                    <span className="block text-xs text-[#64748B] mt-0.5">
+                      {eleve.filiere}
+                    </span>
+                  )}
+                </td>
                 <td className="table-cell text-[#64748B]">{eleve.telephone_responsable}</td>
                 <td className="table-cell">
                   <span className={eleve.statut === 'actif' ? 'badge-success' : 'badge-danger'}>

@@ -3,7 +3,7 @@ export interface User {
   id: number
   email: string
   full_name: string
-  role: 'directeur' | 'secretaire' | 'enseignant'
+  role: 'directeur' | 'secretaire'
   centre_id: number
   is_active: boolean
 }
@@ -82,7 +82,9 @@ export interface Eleve {
   prenom: string
   nom: string
   telephone_responsable: string
+  cycle?: string | null
   niveau: string
+  filiere?: string | null
   date_inscription: string
   statut: 'actif' | 'inactif'
 }
@@ -91,14 +93,18 @@ export interface CreateEleveRequest {
   prenom: string
   nom: string
   telephone_responsable: string
+  cycle?: string | null
   niveau: string
+  filiere?: string | null
 }
 
 export interface InscriptionCompleteRequest {
   prenom: string
   nom: string
   telephone_responsable?: string
+  cycle?: string | null
   niveau?: string
+  filiere?: string | null
   groupe_ids: number[]
   encaisser_maintenant: boolean
   montant_verse?: number
@@ -157,8 +163,11 @@ export interface ClotureCaisseJour {
 export interface EleveGroupeSummary {
   id: number
   nom: string
+  type_cours?: string | null
+  cycle?: string | null
   matiere?: string
   niveau?: string
+  filiere?: string | null
 }
 
 export interface EleveUnpaidPaiement {
@@ -176,7 +185,9 @@ export interface EleveQuickSummary {
   id: number
   prenom: string
   nom: string
+  cycle?: string | null
   niveau?: string
+  filiere?: string | null
   telephone_responsable?: string
   statut: string
   groupes: EleveGroupeSummary[]
@@ -189,8 +200,11 @@ export interface Groupe {
   id: number
   centre_id: number
   nom: string
+  type_cours?: string | null
+  cycle?: string | null
   matiere: string
   niveau: string
+  filiere?: string | null
   capacite_max: number
   tarif: number
   nombre_eleves: number

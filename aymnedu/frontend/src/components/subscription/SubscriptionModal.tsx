@@ -183,12 +183,12 @@ export function SubscriptionModal({ isOpen, onClose, subscription }: Subscriptio
                 <div>
                   <span className="text-[10px] text-[#64748B] font-bold uppercase block">RIP BaridiMob</span>
                   <span className="font-mono text-[#1E293B] text-xs font-semibold select-all">
-                    {instructions?.baridimob_rip || '00799999002345678945'}
+                    {instructions?.baridimob_rip || '0000000000'}
                   </span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleCopy(instructions?.baridimob_rip || '00799999002345678945', 'rip')}
+                  onClick={() => handleCopy(instructions?.baridimob_rip || '0000000000', 'rip')}
                   className="p-1.5 rounded-md hover:bg-slate-100 text-[#64748B] hover:text-[#1E293B] transition-colors"
                   title="Copier le RIP"
                 >
@@ -201,12 +201,12 @@ export function SubscriptionModal({ isOpen, onClose, subscription }: Subscriptio
                 <div>
                   <span className="text-[10px] text-[#64748B] font-bold uppercase block">Compte CCP</span>
                   <span className="font-mono text-[#1E293B] text-xs font-semibold select-all">
-                    {instructions?.ccp_compte || '0023456789 clé 45'}
+                    {instructions?.ccp_compte || '0000000000'}
                   </span>
                 </div>
                 <button
                   type="button"
-                  onClick={() => handleCopy(instructions?.ccp_compte || '0023456789 clé 45', 'ccp')}
+                  onClick={() => handleCopy(instructions?.ccp_compte || '0000000000', 'ccp')}
                   className="p-1.5 rounded-md hover:bg-slate-100 text-[#64748B] hover:text-[#1E293B] transition-colors"
                   title="Copier le CCP"
                 >
@@ -237,7 +237,7 @@ export function SubscriptionModal({ isOpen, onClose, subscription }: Subscriptio
                 type="text"
                 value={activationCode}
                 onChange={(e) => setActivationCode(e.target.value)}
-                placeholder="Ex : AYMN-PRO-1MOIS"
+                placeholder="Entrez votre code d'activation"
                 className="flex-1 input uppercase tracking-wider font-mono font-medium"
               />
               <button

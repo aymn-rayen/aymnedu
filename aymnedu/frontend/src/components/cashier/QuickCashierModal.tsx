@@ -135,7 +135,7 @@ export function QuickCashierModal({ isOpen, onClose }: QuickCashierModalProps) {
                 setSearchTerm(e.target.value)
                 if (selectedEleve) setSelectedEleve(null)
               }}
-              placeholder="Tapez le prénom ou nom de l'élève (ex: Amine, Benali)..."
+              placeholder="Rechercher par nom ou prénom de l'élève..."
               className="w-full text-base font-medium placeholder-slate-400 bg-transparent outline-none text-[#1E293B]"
             />
           </div>

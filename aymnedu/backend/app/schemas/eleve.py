@@ -8,7 +8,9 @@ class EleveBase(BaseModel):
     prenom: str
     nom: str
     telephone_responsable: Optional[str] = None
+    cycle: Optional[str] = None
     niveau: Optional[str] = None
+    filiere: Optional[str] = None
 
 
 class EleveCreate(EleveBase):
@@ -19,7 +21,9 @@ class EleveUpdate(BaseModel):
     prenom: Optional[str] = None
     nom: Optional[str] = None
     telephone_responsable: Optional[str] = None
+    cycle: Optional[str] = None
     niveau: Optional[str] = None
+    filiere: Optional[str] = None
     statut: Optional[str] = None
 
 
@@ -37,6 +41,8 @@ class EleveGroupeSummary(BaseModel):
     nom: str
     matiere: Optional[str] = None
     niveau: Optional[str] = None
+    filiere: Optional[str] = None
+    type_cours: Optional[str] = None
 
 
 class EleveUnpaidPaiement(BaseModel):
@@ -54,7 +60,9 @@ class EleveQuickSummary(BaseModel):
     id: int
     prenom: str
     nom: str
+    cycle: Optional[str] = None
     niveau: Optional[str] = None
+    filiere: Optional[str] = None
     telephone_responsable: Optional[str] = None
     statut: str
     groupes: List[EleveGroupeSummary] = []
@@ -67,7 +75,9 @@ class EleveInscriptionCompleteRequest(BaseModel):
     prenom: str
     nom: str
     telephone_responsable: Optional[str] = None
+    cycle: Optional[str] = None
     niveau: Optional[str] = None
+    filiere: Optional[str] = None
     groupe_ids: List[int] = []
     encaisser_maintenant: bool = False
     montant_verse: Optional[Decimal] = None

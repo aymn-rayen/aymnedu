@@ -2,7 +2,7 @@ from sqlalchemy.orm import Session, joinedload
 from fastapi import HTTPException
 from datetime import date as date_type
 
-from app.models import Presence, Groupe, Eleve, InscriptionGroupe, Seance
+from app.models import Presence, Groupe, Eleve, InscriptionGroupe, Seance, SeanceAnnulee
 from app.schemas.presence import PresenceIn
 
 
@@ -112,6 +112,13 @@ def save_presences_batch(db: Session, centre_id: int, items: list[PresenceIn]) -
         else:
             db.add(Presence(**item.model_dump()))
 
+    # Si une séance avait été annulée puis est ré-enregistrée, lever l'annulation
+    if valid_groupes and dates:
+        db.query(SeanceAnnulee).filter(
+            SeanceAnnulee.groupe_id.in_(list(valid_groupes)),
+            SeanceAnnulee.date_seance.in_(dates),
+        ).delete(synchronize_session=False)
+
     db.commit()
 
 
@@ -188,6 +195,18 @@ def get_grille_mensuelle(db: Session, centre_id: int, groupe_id: int, mois: str)
             if d.weekday() in scheduled_weekdays:
                 scheduled_dates.add(d)
 
+    cancelled_rows = (
+        db.query(SeanceAnnulee.date_seance)
+        .filter(
+            SeanceAnnulee.groupe_id == groupe_id,
+            SeanceAnnulee.date_seance >= start_date,
+            SeanceAnnulee.date_seance <= end_date,
+        )
+        .all()
+    )
+    cancelled_dates = {row[0] for row in cancelled_rows}
+    scheduled_dates -= cancelled_dates
+
     all_dates = sorted(list(presence_dates.union(scheduled_dates)))
 
     # 3. Charger toutes les présences pour ce mois
@@ -252,3 +271,35 @@ def get_grille_mensuelle(db: Session, centre_id: int, groupe_id: int, mois: str)
         "eleves": eleves_data,
         "total_eleves": len(eleves_data),
     }
+
+
+def delete_seance_date(db: Session, centre_id: int, groupe_id: int, date_seance: date_type) -> None:
+    """Supprime les pointages d'une date de séance et l'exclut de la grille mensuelle."""
+    from app.services.subscription_service import assert_subscription_active
+    assert_subscription_active(db, centre_id)
+
+    groupe = db.query(Groupe).filter(
+        Groupe.id == groupe_id,
+        Groupe.centre_id == centre_id,
+        Groupe.deleted_at == None,  # noqa: E711
+    ).first()
+    if not groupe:
+        raise HTTPException(status_code=404, detail="Groupe non trouvé")
+
+    db.query(Presence).filter(
+        Presence.groupe_id == groupe_id,
+        Presence.date_seance == date_seance,
+    ).delete(synchronize_session=False)
+
+    already_cancelled = db.query(SeanceAnnulee).filter(
+        SeanceAnnulee.groupe_id == groupe_id,
+        SeanceAnnulee.date_seance == date_seance,
+    ).first()
+    if not already_cancelled:
+        db.add(SeanceAnnulee(
+            centre_id=centre_id,
+            groupe_id=groupe_id,
+            date_seance=date_seance,
+        ))
+
+    db.commit()

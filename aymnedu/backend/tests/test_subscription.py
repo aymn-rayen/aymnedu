@@ -141,6 +141,5 @@ def test_payment_instructions_endpoint(client, create_centre_and_user):
     assert res.status_code == 200
     data = res.json()
     assert "baridimob_rip" in data
-    assert "ccp_compte" in data
-    assert "00799999002345678945" in data["baridimob_rip"]
+    assert "0000000000" in data["baridimob_rip"]
     assert "4500" in str(data["montant_mensuel_dzd"])

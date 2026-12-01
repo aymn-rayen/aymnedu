@@ -67,6 +67,7 @@ class Centre(Base):
     utilisateurs = relationship("Utilisateur", back_populates="centre")
     eleves = relationship("Eleve", back_populates="centre")
     groupes = relationship("Groupe", back_populates="centre")
+    enseignants = relationship("Enseignant", back_populates="centre")
 
 
 # ── Utilisateur ──────────────────────────────────────────────────────────────
@@ -85,6 +86,21 @@ class Utilisateur(Base):
     centre = relationship("Centre", back_populates="utilisateurs")
 
 
+# ── Enseignant (sans compte login) ───────────────────────────────────────────
+class Enseignant(Base):
+    __tablename__ = "enseignants"
+
+    id = Column(Integer, primary_key=True, index=True)
+    centre_id = Column(Integer, ForeignKey("centres.id", ondelete="CASCADE"), nullable=False, index=True)
+    full_name = Column(String(200), nullable=False)
+    telephone = Column(String(20), nullable=True)
+    email = Column(String(255), nullable=True)
+    matiere = Column(String(100), nullable=True)
+    created_at = Column(DateTime, server_default=func.now())
+
+    centre = relationship("Centre", back_populates="enseignants")
+
+
 # ── Elève ────────────────────────────────────────────────────────────────────
 class Eleve(Base):
     __tablename__ = "eleves"
@@ -95,7 +111,9 @@ class Eleve(Base):
     prenom = Column(String(100), nullable=False)
     nom = Column(String(100), nullable=False)
     telephone_responsable = Column(String(20))
+    cycle = Column(String(50), nullable=True)
     niveau = Column(String(50))
+    filiere = Column(String(100), nullable=True)
     date_inscription = Column(Date, server_default=func.current_date())
     statut = Column(SAEnum(StatutEnum), default="actif")
     # Soft Delete — NULL means active; timestamp means deleted
@@ -114,16 +132,19 @@ class Groupe(Base):
     id = Column(Integer, primary_key=True, index=True)
     centre_id = Column(Integer, ForeignKey("centres.id", ondelete="CASCADE"), nullable=False, index=True)
     nom = Column(String(200), nullable=False)
+    type_cours = Column(String(50), default="soutien_scolaire", nullable=True)
+    cycle = Column(String(50), nullable=True)
     matiere = Column(String(100))
     niveau = Column(String(50))
+    filiere = Column(String(100), nullable=True)
     capacite_max = Column(Integer, default=25)
     tarif = Column(Numeric(10, 2), nullable=False, default=2500.00)
-    enseignant_id = Column(Integer, ForeignKey("utilisateurs.id", ondelete="SET NULL"), nullable=True)
+    enseignant_id = Column(Integer, ForeignKey("enseignants.id", ondelete="SET NULL"), nullable=True)
     # Soft Delete
     deleted_at = Column(DateTime, nullable=True, default=None, index=True)
 
     centre = relationship("Centre", back_populates="groupes")
-    enseignant = relationship("Utilisateur")
+    enseignant = relationship("Enseignant")
     inscriptions = relationship("InscriptionGroupe", back_populates="groupe")
     seances = relationship("Seance", back_populates="groupe")
     presences = relationship("Presence", back_populates="groupe")
@@ -216,13 +237,26 @@ class Seance(Base):
     centre_id = Column(Integer, ForeignKey("centres.id", ondelete="CASCADE"), nullable=False)
     groupe_id = Column(Integer, ForeignKey("groupes.id", ondelete="CASCADE"), nullable=False)
     salle = Column(String(100))
-    enseignant_id = Column(Integer, ForeignKey("utilisateurs.id", ondelete="SET NULL"), nullable=True)
+    enseignant_id = Column(Integer, ForeignKey("enseignants.id", ondelete="SET NULL"), nullable=True)
     jour_semaine = Column(String(10), nullable=False)  # "lundi" .. "samedi"
     heure_debut = Column(Time, nullable=False)
     heure_fin = Column(Time, nullable=False)
 
     groupe = relationship("Groupe", back_populates="seances")
-    enseignant = relationship("Utilisateur")
+    enseignant = relationship("Enseignant")
+
+
+# ── Séance Annulée (Suppression d'une date dans la grille mensuelle) ─────────
+class SeanceAnnulee(Base):
+    __tablename__ = "seances_annulees"
+    __table_args__ = (
+        UniqueConstraint("groupe_id", "date_seance", name="uq_seance_annulee_groupe_date"),
+    )
+
+    id = Column(Integer, primary_key=True, index=True)
+    centre_id = Column(Integer, ForeignKey("centres.id", ondelete="CASCADE"), nullable=False, index=True)
+    groupe_id = Column(Integer, ForeignKey("groupes.id", ondelete="CASCADE"), nullable=False, index=True)
+    date_seance = Column(Date, nullable=False)
 
 
 # ── Refresh Token (Session & Rotation) ───────────────────────────────────────

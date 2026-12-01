@@ -171,7 +171,7 @@ export default function PlanningPage() {
 
             <div>
               <label className="label">Salle</label>
-              <input className="input" placeholder="Ex: Salle 1 / Labo" {...register('salle')} />
+              <input className="input" placeholder="Nom ou numéro de salle" {...register('salle')} />
             </div>
 
             <div>

@@ -114,6 +114,8 @@ export const presencesApi = {
     apiClient.get<import('@/types').GrilleMensuelle>(`/presences/grille-mensuelle`, { params: { groupe_id: groupeId, mois } }).then(r => r.data),
   save: (data: Presence[]) =>
     apiClient.post<void>('/presences/batch', data),
+  deleteSeance: (groupeId: number, dateSeance: string) =>
+    apiClient.delete<void>('/presences/seance', { params: { groupe_id: groupeId, date_seance: dateSeance } }),
 }
 
 // ── Emplois du Temps ───────────────────────────────────────────────────────
@@ -131,9 +133,11 @@ export const emploisApi = {
 // ── Enseignants ────────────────────────────────────────────────────────────
 export const enseignantsApi = {
   list: () =>
-    apiClient.get<{ id: number; full_name: string; email: string; is_active: boolean }[]>('/enseignants').then(r => r.data),
-  create: (data: { full_name: string; email: string; password: string }) =>
-    apiClient.post<{ id: number; full_name: string; email: string; is_active: boolean }>('/enseignants', data).then(r => r.data),
+    apiClient.get<{ id: number; full_name: string; telephone: string | null; email: string | null; matiere: string | null }[]>('/enseignants').then(r => r.data),
+  create: (data: { full_name: string; telephone?: string; email?: string; matiere?: string }) =>
+    apiClient.post<{ id: number; full_name: string; telephone: string | null; email: string | null; matiere: string | null }>('/enseignants', data).then(r => r.data),
+  update: (id: number, data: { full_name?: string; telephone?: string; email?: string; matiere?: string }) =>
+    apiClient.patch<{ id: number; full_name: string; telephone: string | null; email: string | null; matiere: string | null }>(`/enseignants/${id}`, data).then(r => r.data),
   delete: (id: number) =>
     apiClient.delete(`/enseignants/${id}`),
 }

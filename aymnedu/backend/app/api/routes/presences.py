@@ -42,3 +42,13 @@ def get_grille_mensuelle(
     user: Utilisateur = Depends(require_role(ROLE_DIR, ROLE_SEC, ROLE_ENS))
 ):
     return presence_service.get_grille_mensuelle(db, user.centre_id, groupe_id, mois)
+
+
+@router.delete("/seance", status_code=204)
+def delete_seance_date(
+    groupe_id: int,
+    date_seance: date_type,
+    db: Session = Depends(get_db),
+    user: Utilisateur = Depends(require_role(ROLE_DIR, ROLE_SEC, ROLE_ENS))
+):
+    presence_service.delete_seance_date(db, user.centre_id, groupe_id, date_seance)

@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { Navigate, Link } from 'react-router-dom'
 import { useAuth } from '@/hooks/useAuth'
 import {
-  GraduationCap, Lock, Mail, AlertCircle, Loader2, Eye, EyeOff, ShieldCheck, BookOpenCheck, Sparkles
+  GraduationCap, Lock, Mail, AlertCircle, Loader2, Eye, EyeOff, ShieldCheck, UserCheck, Sparkles
 } from 'lucide-react'
 
 export default function LoginPage() {
@@ -84,7 +84,7 @@ export default function LoginPage() {
                   id="email"
                   type="email"
                   required
-                  placeholder="nom@ecole.dz"
+                  placeholder="Adresse e-mail professionnelle"
                   className="input pl-10"
                   value={email}
                   onChange={e => setEmail(e.target.value)}
@@ -147,11 +147,11 @@ export default function LoginPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setQuickAccount('enseignant@aymnedu.dz', 'enseignant1234')}
-                className="px-2.5 py-2 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-[#10B981] border border-emerald-200 text-left transition-colors flex items-center gap-1.5 font-medium shadow-xs"
+                onClick={() => setQuickAccount('secretaire@aymnedu.dz', 'secretaire1234')}
+                className="px-2.5 py-2 rounded-lg bg-indigo-50 hover:bg-indigo-100 text-indigo-600 border border-indigo-200 text-left transition-colors flex items-center gap-1.5 font-medium shadow-xs"
               >
-                <BookOpenCheck className="w-3.5 h-3.5 flex-shrink-0" />
-                <span className="truncate">Enseignant</span>
+                <UserCheck className="w-3.5 h-3.5 flex-shrink-0" />
+                <span className="truncate">Secrétaire</span>
               </button>
             </div>
           </div>
@@ -172,7 +172,6 @@ function getDefaultRoute(role?: string): string {
   switch (role) {
     case 'directeur': return '/app/dashboard'
     case 'secretaire': return '/app/eleves'
-    case 'enseignant': return '/app/presences'
     default: return '/app/dashboard'
   }
 }

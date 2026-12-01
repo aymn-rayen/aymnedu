@@ -53,11 +53,11 @@ def get_payment_instructions(
     return PaymentInstructionsOut(
         montant_mensuel_dzd=4500,
         nom_beneficiaire="AymnEDU Technologies SARL",
-        ccp_compte="0023456789 clé 45",
-        baridimob_rip="00799999002345678945",
+        ccp_compte="0000000000",
+        baridimob_rip="0000000000",
         instructions=(
-            "Effectuez le virement de 4 500 DA via l'application BaridiMob ou par mandat CCP. "
-            "Envoyez la capture d'écran du reçu au service commercial sur WhatsApp au +213 550 12 34 56 "
+            "Effectuez le virement via l'application BaridiMob ou par mandat CCP. "
+            "Envoyez la capture d'écran du reçu au service commercial sur WhatsApp "
             "en indiquant le nom de votre centre. Votre code d'activation vous sera délivré sous 15 minutes."
         ),
         contact_support="+213 550 12 34 56 / contact@aymnedu.dz",

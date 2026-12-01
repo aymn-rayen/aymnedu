@@ -6,21 +6,20 @@ import { z } from 'zod'
 import { utilisateursApi } from '@/api'
 import type { Utilisateur } from '@/types'
 import {
-  ShieldCheck, UserCircle2, BookOpenCheck, PlusCircle, Trash2,
+  ShieldCheck, UserCircle2, PlusCircle, Trash2,
   KeyRound, Eye, EyeOff, X, CheckCircle2, AlertTriangle, Users2
 } from 'lucide-react'
 
 const ROLES = [
   { value: 'directeur', label: 'Directeur / Admin', icon: ShieldCheck, color: 'text-violet-400 bg-violet-500/15 border-violet-500/30' },
   { value: 'secretaire', label: 'Secrétaire', icon: UserCircle2, color: 'text-sky-400 bg-sky-500/15 border-sky-500/30' },
-  { value: 'enseignant', label: 'Enseignant', icon: BookOpenCheck, color: 'text-emerald-400 bg-emerald-500/15 border-emerald-500/30' },
 ]
 
 const createSchema = z.object({
   full_name: z.string().min(2, 'Nom requis (min 2 caractères)'),
   email: z.string().email('Email invalide'),
   password: z.string().min(8, 'Mot de passe trop court (min 8 caractères)'),
-  role: z.enum(['directeur', 'secretaire', 'enseignant']),
+  role: z.enum(['directeur', 'secretaire']),
 })
 
 const passwordSchema = z.object({
@@ -173,7 +172,7 @@ export default function RolesPage() {
                 <label className="label">Nom complet *</label>
                 <input
                   className="input"
-                  placeholder="Ex: Amina Boudiaf"
+                  placeholder="Nom et prénom du collaborateur"
                   {...createForm.register('full_name')}
                 />
                 {createForm.formState.errors.full_name && (
@@ -186,7 +185,7 @@ export default function RolesPage() {
                 <input
                   className="input"
                   type="email"
-                  placeholder="amina@moncentre.dz"
+                  placeholder="Adresse email professionnelle"
                   {...createForm.register('email')}
                 />
                 {createForm.formState.errors.email && (

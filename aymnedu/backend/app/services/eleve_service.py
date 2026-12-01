@@ -121,7 +121,9 @@ def quick_search_cashier(db: Session, centre_id: int, q: str) -> List[EleveQuick
                 id=ig.groupe.id,
                 nom=ig.groupe.nom,
                 matiere=ig.groupe.matiere,
-                niveau=ig.groupe.niveau
+                niveau=ig.groupe.niveau,
+                filiere=ig.groupe.filiere,
+                type_cours=ig.groupe.type_cours,
             )
             for ig in el.inscriptions
             if ig.groupe and ig.groupe.deleted_at is None
@@ -155,7 +157,9 @@ def quick_search_cashier(db: Session, centre_id: int, q: str) -> List[EleveQuick
                 id=el.id,
                 prenom=el.prenom,
                 nom=el.nom,
+                cycle=el.cycle,
                 niveau=el.niveau,
+                filiere=el.filiere,
                 telephone_responsable=el.telephone_responsable,
                 statut=el.statut.value if hasattr(el.statut, 'value') else str(el.statut),
                 groupes=groupes_summary,
@@ -239,7 +243,9 @@ def inscription_complete(
         prenom=data.prenom.strip(),
         nom=data.nom.strip(),
         telephone_responsable=data.telephone_responsable.strip() if data.telephone_responsable else None,
+        cycle=data.cycle.strip() if data.cycle else None,
         niveau=data.niveau.strip() if data.niveau else None,
+        filiere=data.filiere.strip() if data.filiere else None,
     )
     db.add(eleve)
     db.flush()  # génère eleve.id
@@ -294,7 +300,9 @@ def inscription_complete(
                     id=g.id,
                     nom=g.nom,
                     matiere=g.matiere,
-                    niveau=g.niveau
+                    niveau=g.niveau,
+                    filiere=g.filiere,
+                    type_cours=g.type_cours,
                 )
             )
 

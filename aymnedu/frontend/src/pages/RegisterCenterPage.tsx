@@ -5,10 +5,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { z } from 'zod'
 import { GraduationCap, Lock, Mail, AlertCircle, Building2, User, Phone, MapPin } from 'lucide-react'
 import { useAuth } from '@/hooks/useAuth'
+import { ALGERIAN_WILAYAS } from '@/constants/wilayas'
 
 const registerSchema = z.object({
   nom_centre: z.string().min(3, 'Le nom du centre doit faire au moins 3 caractères'),
-  wilaya: z.string().min(2, 'Veuillez renseigner la wilaya'),
+  wilaya: z.string().min(1, 'Veuillez sélectionner une wilaya'),
   telephone: z.string().optional(),
   full_name: z.string().min(3, 'Le nom complet doit faire au moins 3 caractères'),
   email: z.string().email('Email de connexion invalide'),
@@ -86,7 +87,7 @@ export default function RegisterCenterPage() {
                     <input
                       id="nom_centre"
                       type="text"
-                      placeholder="Ex: Centre El Hikma"
+                      placeholder="Nom de l'établissement"
                       className="input pl-10"
                       {...formRegister('nom_centre')}
                     />
@@ -99,14 +100,19 @@ export default function RegisterCenterPage() {
                 <div>
                   <label className="label" htmlFor="wilaya">Wilaya *</label>
                   <div className="relative">
-                    <MapPin className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none" />
-                    <input
+                    <MapPin className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-[#64748B] pointer-events-none z-10" />
+                    <select
                       id="wilaya"
-                      type="text"
-                      placeholder="Ex: Alger / Oran / Setif"
-                      className="input pl-10"
+                      className="input pl-10 bg-white cursor-pointer"
                       {...formRegister('wilaya')}
-                    />
+                    >
+                      <option value="">Sélectionner une wilaya...</option>
+                      {ALGERIAN_WILAYAS.map((w) => (
+                        <option key={w} value={w}>
+                          {w}
+                        </option>
+                      ))}
+                    </select>
                   </div>
                   {errors.wilaya && (
                     <p className="text-xs text-red-500 mt-1">{errors.wilaya.message}</p>
@@ -121,7 +127,7 @@ export default function RegisterCenterPage() {
                   <input
                     id="telephone"
                     type="tel"
-                    placeholder="Ex: 0550123456"
+                    placeholder="Numéro de contact professionnel"
                     className="input pl-10"
                     {...formRegister('telephone')}
                   />
@@ -143,7 +149,7 @@ export default function RegisterCenterPage() {
                     <input
                       id="full_name"
                       type="text"
-                      placeholder="Ex: Salim Larbi"
+                      placeholder="Nom et prénom complet"
                       className="input pl-10"
                       {...formRegister('full_name')}
                     />
@@ -160,7 +166,7 @@ export default function RegisterCenterPage() {
                     <input
                       id="email"
                       type="email"
-                      placeholder="directeur@centre.dz"
+                      placeholder="Adresse email professionnelle"
                       className="input pl-10"
                       {...formRegister('email')}
                     />

@@ -6,14 +6,14 @@ import { z } from 'zod'
 import { groupesApi, enseignantsApi, elevesApi } from '@/api'
 import type { Groupe } from '@/types'
 import { BookOpen, Users, PlusCircle, Pencil, UserPlus, X, Trash2, Search, Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
-
-const NIVEAUX = ['1AP','2AP','3AP','4AP','5AP','1AM','2AM','3AM','4AM','1AS','2AS','3AS','Langues']
-const MATIERES = ['Mathématiques','Physique','Arabe','Français','Anglais','Science','Histoire/Géo','Informatique','Autre']
+import { CYCLES, NIVEAUX_PAR_CYCLE, MATIERES_PAR_CYCLE, TYPES_COURS } from '@/constants/education'
 
 const schema = z.object({
   nom: z.string().min(2, 'Requis'),
+  cycle: z.string().min(1, 'Requis'),
   matiere: z.string().min(1, 'Requis'),
   niveau: z.string().min(1, 'Requis'),
+  type_cours: z.string().optional().default('soutien_scolaire'),
   capacite_max: z.coerce.number().min(1, 'Min 1').max(60, 'Max 60'),
   tarif: z.coerce.number().min(0, 'Min 0 DA').default(2500),
   enseignant_id: z.coerce.number().optional().nullable(),
@@ -75,8 +75,18 @@ export default function GroupesPage() {
     enabled: !!managingElevesGroupe,
   })
 
-  const { register, handleSubmit, reset, setValue, formState: { errors, isSubmitting } } =
-    useForm<GroupeForm>({ resolver: zodResolver(schema) })
+  const { register, handleSubmit, reset, setValue, watch, formState: { errors, isSubmitting } } =
+    useForm<GroupeForm>({
+      resolver: zodResolver(schema),
+      defaultValues: {
+        cycle: 'secondaire',
+        type_cours: 'soutien_scolaire',
+        capacite_max: 20,
+        tarif: 2500,
+      },
+    })
+
+  const selectedCycle = watch('cycle')
 
   const createMutation = useMutation({
     mutationFn: (data: GroupeForm) =>
@@ -124,6 +134,8 @@ export default function GroupesPage() {
   const handleOpenEdit = (groupe: Groupe) => {
     setEditingGroupe(groupe)
     setShowForm(false)
+    setValue('cycle', groupe.cycle || 'secondaire')
+    setValue('type_cours', groupe.type_cours || 'soutien_scolaire')
     setValue('nom', groupe.nom)
     setValue('matiere', groupe.matiere)
     setValue('niveau', groupe.niveau)
@@ -187,29 +199,61 @@ export default function GroupesPage() {
               <X className="w-5 h-5" />
             </button>
           </div>
-          <form onSubmit={handleSubmit(onSubmitForm)} className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+          <form onSubmit={handleSubmit(onSubmitForm)} className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             <div>
               <label className="label">Nom du groupe *</label>
-              <input className="input" placeholder="Ex: Math 3AS Groupe A" {...register('nom')} />
+              <input className="input" placeholder="Ex: Groupe Excellence 3AS" {...register('nom')} />
               {errors.nom && <p className="text-xs text-red-400 mt-1">{errors.nom.message}</p>}
             </div>
 
             <div>
-              <label className="label">Matière *</label>
-              <select className="input" {...register('matiere')}>
-                <option value="">Choisir...</option>
-                {MATIERES.map(m => <option key={m} value={m}>{m}</option>)}
+              <label className="label">Type d'enseignement *</label>
+              <select className="input" {...register('type_cours')}>
+                {TYPES_COURS.map(t => (
+                  <option key={t.id} value={t.id}>{t.label}</option>
+                ))}
               </select>
-              {errors.matiere && <p className="text-xs text-red-400 mt-1">{errors.matiere.message}</p>}
+            </div>
+
+            <div>
+              <label className="label">Cycle scolaire *</label>
+              <select
+                className="input font-medium"
+                {...register('cycle')}
+                onChange={e => {
+                  setValue('cycle', e.target.value)
+                  setValue('niveau', '')
+                  setValue('matiere', '')
+                }}
+              >
+                <option value="">Sélectionner le cycle...</option>
+                {CYCLES.map(c => (
+                  <option key={c.id} value={c.id}>{c.label}</option>
+                ))}
+              </select>
+              {errors.cycle && <p className="text-xs text-red-400 mt-1">{errors.cycle.message}</p>}
             </div>
 
             <div>
               <label className="label">Niveau *</label>
-              <select className="input" {...register('niveau')}>
-                <option value="">Choisir...</option>
-                {NIVEAUX.map(n => <option key={n} value={n}>{n}</option>)}
+              <select className="input" {...register('niveau')} disabled={!selectedCycle}>
+                <option value="">{selectedCycle ? 'Choisir le niveau...' : 'Sélectionner un cycle d\'abord'}</option>
+                {(NIVEAUX_PAR_CYCLE[selectedCycle] || []).map(n => (
+                  <option key={n} value={n}>{n}</option>
+                ))}
               </select>
               {errors.niveau && <p className="text-xs text-red-400 mt-1">{errors.niveau.message}</p>}
+            </div>
+
+            <div>
+              <label className="label">Matière *</label>
+              <select className="input" {...register('matiere')} disabled={!selectedCycle}>
+                <option value="">{selectedCycle ? 'Choisir la matière...' : 'Sélectionner un cycle d\'abord'}</option>
+                {(MATIERES_PAR_CYCLE[selectedCycle] || []).map(m => (
+                  <option key={m} value={m}>{m}</option>
+                ))}
+              </select>
+              {errors.matiere && <p className="text-xs text-red-400 mt-1">{errors.matiere.message}</p>}
             </div>
 
             <div>
@@ -225,7 +269,7 @@ export default function GroupesPage() {
             </div>
 
             <div className="sm:col-span-2">
-              <label className="label">Enseignant assigné (Changer d'enseignant)</label>
+              <label className="label">Enseignant assigné</label>
               <select className="input" {...register('enseignant_id')}>
                 <option value="">— Sans enseignant —</option>
                 {enseignants?.map(e => (
@@ -237,7 +281,7 @@ export default function GroupesPage() {
               )}
             </div>
 
-            <div className="sm:col-span-2 flex gap-3 justify-end">
+            <div className="sm:col-span-2 lg:col-span-3 flex gap-3 justify-end">
               <button type="button" onClick={handleCloseForm} className="btn-secondary">Annuler</button>
               <button type="submit" disabled={isSubmitting || createMutation.isPending || updateMutation.isPending} className="btn-primary">
                 {editingGroupe
@@ -281,8 +325,15 @@ export default function GroupesPage() {
                   <div>
                     <div className="flex items-start justify-between mb-3">
                       <div>
-                        <h3 className="font-semibold text-[#1E293B] text-sm">{g.nom}</h3>
-                        <p className="text-xs text-slate-400 mt-0.5">{g.matiere} · {g.niveau}</p>
+                        <div className="flex items-center gap-1.5 flex-wrap">
+                          <h3 className="font-semibold text-[#1E293B] text-sm">{g.nom}</h3>
+                          {g.cycle && (
+                            <span className="text-[10px] font-medium px-1.5 py-0.5 rounded bg-blue-50 text-[#2563EB] border border-blue-200 capitalize">
+                              {g.cycle}
+                            </span>
+                          )}
+                        </div>
+                        <p className="text-xs text-slate-500 mt-0.5">{g.matiere} · {g.niveau}</p>
                       </div>
                       <div className="flex items-center gap-1">
                         <button

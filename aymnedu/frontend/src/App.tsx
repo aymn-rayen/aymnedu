@@ -32,7 +32,7 @@ function ProtectedRoute({ children }: { children: React.ReactNode }) {
 // ── Role Guard: only directeur can access this route ─────────────────────────
 function DirecteurOnly({ children }: { children: React.ReactNode }) {
   const { user } = useAuth()
-  if (user?.role !== 'directeur') return <Navigate to="/app/presences" replace />
+  if (user?.role !== 'directeur') return <Navigate to="/app/eleves" replace />
   return <>{children}</>
 }
 

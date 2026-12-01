@@ -30,17 +30,11 @@ const NAV_BY_ROLE: Record<string, { to: string; label: string; icon: React.Eleme
     { to: '/app/presences',    label: 'Présences',        icon: ClipboardCheck },
     { to: '/app/planning',     label: 'Planning',         icon: Calendar },
   ],
-  enseignant: [
-    { to: '/app/presences',    label: 'Présences',        icon: ClipboardCheck },
-    { to: '/app/planning',     label: 'Planning',         icon: Calendar },
-    { to: '/app/groupes',      label: 'Mes Groupes',      icon: BookOpen },
-  ],
 }
 
 const ROLE_BADGES: Record<string, { label: string; color: string }> = {
   directeur:  { label: 'Directeur',  color: 'text-blue-700 bg-blue-50 border border-blue-200' },
   secretaire: { label: 'Secrétaire', color: 'text-indigo-700 bg-indigo-50 border border-indigo-200' },
-  enseignant: { label: 'Enseignant', color: 'text-emerald-700 bg-emerald-50 border border-emerald-200' },
 }
 
 export function DashboardLayout() {
