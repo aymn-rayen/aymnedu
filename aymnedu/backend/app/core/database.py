@@ -21,11 +21,14 @@ if "localhost" not in db_url and "127.0.0.1" not in db_url and "sslmode" not in 
     sep = "&" if "?" in db_url else "?"
     db_url = f"{db_url}{sep}sslmode=require"
 
+connect_args = {"connect_timeout": 10} if db_url.startswith("postgresql") else {}
+
 engine = create_engine(
     db_url,
     pool_pre_ping=True,
     pool_size=5,
     max_overflow=10,
+    connect_args=connect_args,
 )
 
 SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)

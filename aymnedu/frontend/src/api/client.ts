@@ -6,6 +6,7 @@ const apiBase = rawApiUrl ? `${rawApiUrl.replace(/\/+$/, '')}/api/v1` : '/api/v1
 
 export const apiClient = axios.create({
   baseURL: apiBase,
+  timeout: 15000,
   withCredentials: true,
   headers: {
     'Content-Type': 'application/json',

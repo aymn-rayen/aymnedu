@@ -38,9 +38,15 @@ export default function RegisterCenterPage() {
       await submitRegister(data)
       navigate('/app/dashboard')
     } catch (err: any) {
-      setError(
-        err.response?.data?.detail || "Une erreur est survenue lors de l'enregistrement de votre centre."
-      )
+      if (err.code === 'ECONNABORTED' || !err.response) {
+        setError(
+          "Le serveur ne répond pas (délai dépassé). Vérifiez que le backend est démarré et connecté à la base de données."
+        )
+      } else {
+        setError(
+          err.response?.data?.detail || "Une erreur est survenue lors de l'enregistrement de votre centre."
+        )
+      }
     }
   }
 
